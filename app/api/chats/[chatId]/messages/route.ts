@@ -1,3 +1,4 @@
+import { displayAnswer } from "@/lib/agent-error";
 import { NextResponse } from "next/server";
 import { and, eq, asc } from "drizzle-orm";
 import { auth } from "@/auth";
@@ -36,7 +37,9 @@ export async function GET(
     .where(eq(messages.chatId, chatId))
     .orderBy(asc(messages.createdAt));
 
-  return NextResponse.json(rows);
+  return NextResponse.json(rows.map(row => row.role === "assistant" && row.blocked
+    ? { ...row, content: displayAnswer(row.content, true) }
+    : row));
 }
 
 export async function POST(
@@ -88,7 +91,7 @@ export async function POST(
     .values({
       chatId,
       role: "assistant",
-      content: ragResult.answer,
+      content: displayAnswer(ragResult.answer, ragResult.blocked),
       blocked: ragResult.blocked,
       citations: ragResult.blocked ? [] : (ragResult.citations as never[]),
     })
