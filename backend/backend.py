@@ -32,10 +32,6 @@ from collections import OrderedDict
 from contextvars import ContextVar
 from typing import Optional, TypedDict
 
-from langchain_openai import OpenAIEmbeddings, ChatOpenAI
-from langchain_chroma import Chroma
-from langchain_core.tools import StructuredTool
-from langchain.agents import create_agent
 
 # --------------------------------------------------------------------------
 # Configuration
@@ -117,7 +113,8 @@ reasoning, or implementation details to the user.
 # --------------------------------------------------------------------------
 
 class CitationTracker:
-    def __init__(self) -> None:
+    def __init__(self, trace: Optional[list] = None) -> None:
+        self.trace = trace
         self.citations: "OrderedDict[int, dict]" = OrderedDict()
 
     def add_citation(self, source_type="article", title="N/A", url="N/A",
@@ -131,6 +128,13 @@ class CitationTracker:
             "date": date, "domain": domain,
         }
         return cit_id
+
+    def record(self, tool, query, docs):
+        if self.trace is not None:
+            self.trace.append({"tool": tool, "query": query, "passages": [
+                {"url": doc.metadata.get("url"), "text": doc.page_content,
+                 "title": doc.metadata.get("title")} for doc in docs
+            ]})
 
     def get_inline_citation(self, cit_id: int) -> str:
         return f"[{cit_id}]"
@@ -204,6 +208,11 @@ class AnswerResult(TypedDict):
 def build_pipeline():
     """Load the persisted vector store and compile the agent. Call once and
     cache the result (e.g. with st.cache_resource in Streamlit)."""
+    from langchain_openai import OpenAIEmbeddings, ChatOpenAI
+    from langchain_chroma import Chroma
+    from langchain_core.tools import StructuredTool
+    from langchain.agents import create_agent
+
     if not os.environ.get("OPENAI_API_KEY"):
         raise RuntimeError(
             "OPENAI_API_KEY is not set. Set it as an environment variable "
@@ -235,6 +244,7 @@ def build_pipeline():
     def citation_retriever_function(query: str) -> str:
         tracker = _get_tracker()
         docs = retriever.invoke(query)
+        tracker.record("citation_retriever", query, docs)
         if not docs:
             return "No relevant documents found."
         results = []
@@ -266,6 +276,7 @@ def build_pipeline():
     def summarize_with_citations(query: str) -> str:
         tracker = _get_tracker()
         docs = retriever.invoke(query)
+        tracker.record("summarizer", query, docs)
         if not docs:
             return "No relevant documents found."
         context_parts = []
@@ -334,7 +345,7 @@ Provide a comprehensive but concise answer with inline citations.
 # Public entry point
 # --------------------------------------------------------------------------
 
-def answer_question(agent, query: str) -> AnswerResult:
+def answer_question(agent, query: str, *, trace: Optional[list] = None) -> AnswerResult:
     """Run one query through input guardrail -> agent -> output guardrail.
 
     Safe to call concurrently for different users against the same compiled
@@ -345,7 +356,7 @@ def answer_question(agent, query: str) -> AnswerResult:
         return {"answer": f"Guardrail Alert: {validation}", "citations": [],
                 "bibliography": "", "blocked": True}
 
-    tracker = CitationTracker()
+    tracker = CitationTracker(trace)
     token = _citation_ctx.set(tracker)
     try:
         result = agent.invoke({"messages": [{"role": "user", "content": query}]})

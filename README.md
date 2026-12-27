@@ -20,7 +20,7 @@ CleanTech Desk is a full-stack retrieval-augmented generation (RAG) application:
 - **The dataset**: 20,111 cleantech/climate news articles, chunked into 150,568 pieces (1,000 chars, 200 overlap).
 - **The retrieval**: OpenAI `text-embedding-3-small` embeddings stored in a persisted Chroma vector database.
 - **The agent**: a LangChain agent (`gpt-4o-mini`) with three tools — a citation-tracking retriever, a multi-source summarizer, and a bibliography generator — wrapped in input/output guardrails (topic filtering, PII detection, quality checks).
-- **The evaluation**: benchmarked with ROUGE-L, BLEU, BERTScore, and an LLM-judge (`gpt-4o`) across 50 held-out queries.
+- **The evaluation**: benchmarked with ROUGE-L, BLEU, BERTScore, and a same-model judge (`gpt-4o-mini`) across 50 questions. This is a historical comparison, not independent factual verification. See the [evidence-based evaluation runner](evaluation/README.md).
 - **The product**: a real web app — Google sign-in, persistent per-user chat history, and a live sources panel — not just a notebook demo.
 ## Features
  
@@ -175,7 +175,7 @@ Visit `http://localhost:3000`.
 3. **Retrieval** — similarity search, `k=5`, per query.
 4. **Generation** — a LangChain agent decides between direct retrieval and multi-source summarization, always citing sources inline.
 5. **Guardrails** — a keyword/regex-based topic filter blocks off-topic questions before retrieval; an output check catches empty or low-quality responses.
-6. **Evaluation** — 50 held-out queries scored on ROUGE-L, BLEU, BERTScore, and an LLM-judge rubric (see `notebooks/CSC_583_NLP_Final_Project.ipynb`, Part III).
+6. **Evaluation** — 50 questions scored on ROUGE-L, BLEU, BERTScore, and an LLM-judge rubric (see `notebooks/CSC_583_NLP_Final_Project.ipynb`, Part III).
 ### Known limitation
  
 The topic guardrail uses simple keyword matching (e.g. `"wind energy"`, `"solar panel"`), which occasionally produces false positives on legitimate questions phrased without those exact phrases (e.g. "what percentage of the world's energy is wind?"). A small classifier-based guardrail would fix this at the cost of one extra LLM call per query — noted here as a deliberate scope decision, not an oversight.

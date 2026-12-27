@@ -4,3 +4,8 @@ out
 .env.local
 *.log
 .DS_Store
+
+# Local evaluation data and model traces
+evaluation/private/
+__pycache__/
+*.tsbuildinfo
