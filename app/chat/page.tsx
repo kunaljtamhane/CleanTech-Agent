@@ -26,7 +26,7 @@ export default async function ChatPage() {
   }));
 
   return (
-    <div className="flex min-h-screen flex-col">
+    <div className="desk flex min-h-screen flex-col">
       <header className="bg-petrol px-6 py-4 text-paper">
         <div className="mx-auto flex max-w-7xl items-center justify-between">
           <a href="/chat" className="font-display text-lg">

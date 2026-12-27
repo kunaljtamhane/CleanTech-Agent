@@ -26,7 +26,7 @@ export default function ChatInput({
   };
 
   return (
-    <div className="flex items-end gap-3 border-t border-paper-line bg-paper pt-3">
+    <div className="composer flex items-end gap-3">
       <textarea
         value={value}
         onChange={(e) => setValue(e.target.value)}
@@ -34,7 +34,7 @@ export default function ChatInput({
         disabled={disabled}
         rows={1}
         placeholder="Ask about solar, wind, EVs, climate policy…"
-        className="min-h-11 flex-1 resize-none bg-transparent py-2 text-[15px] text-ink placeholder:text-muted focus:outline-none disabled:opacity-50"
+        className="min-w-0 min-h-11 flex-1 resize-none bg-transparent py-2 text-[15px] text-ink placeholder:text-muted focus:outline-none disabled:opacity-50"
       />
       <button
         onClick={submit}

@@ -88,7 +88,7 @@ export default function ChatApp({ initialChats }: { initialChats: ChatSummary[] 
   };
 
   return (
-    <main className="mx-auto flex w-full max-w-7xl flex-1 gap-8 px-6 py-6">
+    <main className="mx-auto flex w-full max-w-7xl flex-1 gap-4 px-3 py-5 md:px-6">
       <div className="hidden w-56 shrink-0 lg:block">
         <ChatHistorySidebar
           chats={chats}
@@ -99,19 +99,18 @@ export default function ChatApp({ initialChats }: { initialChats: ChatSummary[] 
         />
       </div>
 
-      <section className="flex flex-1 flex-col">
+      <section className="conversation min-w-0 flex flex-1 flex-col">
         {messages.length === 0 && !loadingChat ? (
           <div className="flex flex-1 flex-col justify-center">
-            <p className="font-display text-2xl leading-snug text-ink">
-              Ask a question about clean technology and get an answer traced
-              back to the source articles behind it.
+            <p className="font-display text-4xl leading-tight text-ink">
+              What would you like to research?
             </p>
             <ul className="mt-6 space-y-2">
               {EXAMPLE_PROMPTS.map((p) => (
                 <li key={p}>
                   <button
                     onClick={() => handleSend(p)}
-                    className="text-left text-sm text-petrol underline decoration-paper-line decoration-2 underline-offset-4 hover:decoration-amber"
+                    className="suggestion text-left text-sm text-petrol"
                   >
                     {p}
                   </button>
