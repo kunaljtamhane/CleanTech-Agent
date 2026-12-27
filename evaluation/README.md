@@ -20,7 +20,7 @@ python3 ../import_cases.py CleanTech-50answers.txt cleantech_media_dataset_v3_20
 cd ../..
 ```
 
-The converter expects the original numbered query, desired output and single-line reference IDs. It resolves the CSV's `Unnamed: 0` column to URLs and rejects missing IDs, malformed inputs or unexpected counts. Check that IDs point to the intended articles before accepting labels. Each question starts with provenance `unverified`. Only set `human-reviewed` after a person has checked the reference against the articles. Record reviewer and date alongside it. Keep questions sharing an article together when splitting development and test sets. Freeze the benchmark before tuning.
+The converter expects the original numbered query, desired output and single-line reference IDs. It resolves the CSV's unlabeled ID column (also accepted as `Unnamed: 0`) to URLs and rejects missing IDs, malformed inputs or unexpected counts. Check that IDs point to the intended articles before accepting labels. Each question starts with provenance `unverified`. Only set `human-reviewed` after a person has checked the reference against the articles. Record reviewer and date alongside it. Keep questions sharing an article together when splitting development and test sets. Freeze the benchmark before tuning.
 
 ## Record one run, then replay it
 
@@ -50,3 +50,13 @@ python3 -m evaluation.run score evaluation/private/baseline.jsonl evaluation/pri
 ```
 
 The optional judge accepts GPT baseline traces and a different model family. It does not see generator identity. Supported or contradicted claims require an exact quotation from a cited passage. This verifies quote existence only. Inspect the claim and quote pairs manually for correct attribution, entailment and omitted claims. Failed judge calls are recorded separately. Do not interpret missing judgements as zeros or as passes. No external judge is required for human review.
+
+## Offline retrieval baseline
+
+[Archive audit](archive.md) uses Python with SQLite FTS5. Pass the extracted archive directory containing both CSVs, plus the converted cases. Run from the repository root.
+
+```sh
+python3 -m evaluation.archive /path/to/archive evaluation/private/cases.jsonl evaluation/private > evaluation/archive.md
+```
+
+The private rankings contain every question, reference ID, top-five result and matching rank. Keep the 50 questions for development because results have already informed design choices. For final testing, commission fresh questions from different articles and have independent reviewers check the expected facts and source IDs. The smaller CSV is useful for regression checks after URL review, but previous notebook use makes it unsuitable as a fresh test.

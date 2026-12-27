@@ -9,7 +9,7 @@ from pathlib import Path
 def convert(text, rows):
     index = {}
     for row in rows:
-        key = row["Unnamed: 0"]
+        key = row["Unnamed: 0"] if "Unnamed: 0" in row else row[""]
         if key in index:
             raise ValueError(f"Duplicate article ID {key}")
         index[key] = row["url"].strip()
@@ -22,6 +22,7 @@ def convert(text, rows):
         q, rest = re.split(r"\**Desired Output:\**", block, maxsplit=1, flags=re.I)
         ref, ids = re.split(r"\**Referenced Articles?(?: IDs?)?:\**", rest, maxsplit=1, flags=re.I)
         line = ids.strip().splitlines()[0].strip("* ")
+        line = re.sub(r"\s+\([^()0-9]*\)$", "", line)
         if not re.fullmatch(r"[\d,;\s\[\]]+", line):
             raise ValueError(f"Check references for query {marker[1]}")
         keys = re.findall(r"\d+", line)

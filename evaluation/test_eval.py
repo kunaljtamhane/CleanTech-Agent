@@ -22,6 +22,11 @@ class Checks(unittest.TestCase):
         self.assertEqual(cases[0]["expected_urls"], [URL, URL+"2"])
         self.assertEqual(cases[0]["provenance"], "unverified")
 
+    def test_archive_format(self):
+        rows = convert("**26. Query:** Q?\n**Desired Output:** A\n**Referenced Articles:** 42 (source note)", [{"": "42", "url": URL}])
+        self.assertEqual(rows[0]["article_ids"], ["42"])
+        self.assertEqual(rows[0]["question"], "Q?")
+
     def test_missing_mapping(self):
         with self.assertRaises(KeyError):
             convert("1. Query: A?\nDesired Output: B\nReferenced Article IDs: 91", [])
