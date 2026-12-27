@@ -81,7 +81,7 @@ button:not(:disabled) { cursor:pointer }
 .landing header,.sample-head,.sample button,.wordmark { display:flex; align-items:center; justify-content:space-between }
 .landing header { padding:28px 0; border-bottom:1px solid #ffffff24; font-size:14px }
 .wordmark { gap:10px; font-weight:600; font-size:19px; letter-spacing:-.04em }
-.landing header a:hover,.source:hover { text-decoration:underline }
+.landing header a:hover { text-decoration:underline }
 .intro { display:grid; grid-template-columns:1.16fr 1fr; gap:6%; align-items:center; padding:clamp(56px,7vw,110px) 0 }
 .kicker { text-transform:uppercase; letter-spacing:.18em; font-size:12px; color:#ccfba7; margin-bottom:26px }
 .intro h1 { font-family:var(--font-display); font-size:clamp(45px,6.25vw,94px); line-height:1.02; letter-spacing:-.058em }
@@ -99,8 +99,6 @@ button:not(:disabled) { cursor:pointer }
 .sample small { display:block; font-size:13px; font-weight:400; color:#cef6b5 }
 .question,.bubble { background:#e0fbd3; color:#113826; width:fit-content; max-width:90%; margin:26px 0 22px auto; border-radius:22px 22px 4px 22px; padding:12px 18px }
 .sample sup,.reply sup { background:#c5fa95; color:#12342b; border-radius:5px }
-.source { display:block; margin:22px 0; background:#05282266; border:1px solid #fff3; border-radius:16px; padding:14px 18px; font-size:14px }
-.source small { margin-bottom:5px }
 .sample button { width:100%; font-size:15px; text-align:left; gap:10px }
 .sample button span { width:36px; line-height:36px; text-align:center; border-radius:50%; font-size:22px; color:#153a2b; background:#c6fa94 }
 #guide { display:grid; grid-template-columns:repeat(3,1fr); padding:36px; gap:5%; background:#041d19a8 }
@@ -126,3 +124,23 @@ button:not(:disabled) { cursor:pointer }
   .landing { background-attachment:scroll }
   #guide { padding:26px }
 }
+
+.inline-sources { margin-top:16px; container-type:inline-size; color:#275346 }
+.inline-sources ol { display:grid; gap:10px }
+@container (min-width: 580px) {
+  .inline-sources ol:has(li:nth-child(2)) { grid-template-columns:repeat(2,minmax(0,1fr)) }
+}
+.source-card { display:flex; gap:12px; align-items:center; height:100%; background:#fff9; border:1px solid #17493220; border-radius:16px; padding:10px; transition:background .18s,border-color .18s }
+a.source-card:hover { background:white; border-color:#66aa8a }
+.source-card b { background:#c5fa95; color:#12342b; border-radius:5px; padding:1px 5px }
+.thumbnail { display:grid; place-items:center; flex:none; width:clamp(64px,23cqw,98px); aspect-ratio:1.35; border-radius:9px; overflow:hidden; background:linear-gradient(135deg,#0a3831,#34755c); color:#d6ffad; font:500 27px var(--font-display); box-shadow:0 2px 6px #062f2320 }
+.thumbnail img { width:100%; height:100%; object-fit:cover; object-position:top }
+.sample .inline-sources { color:#efffeb; margin-bottom:20px }
+.sample .source-card { background:#05282266; border-color:#fff3 }
+.sample .source-card:hover { background:#05282299 }
+.conversation { gap:12px; }
+.conversation .reply,.conversation .inline-sources { overflow-wrap:anywhere }
+.conversation .composer { position:sticky; bottom:12px; z-index:1 }
+.conversation .composer:focus-within { border-color:#459076 }
+.conversation .reply p { font-size:16px; line-height:1.7 }
+.desk main>div { position:sticky; top:16px; max-height:calc(100svh - 32px); overflow:auto }

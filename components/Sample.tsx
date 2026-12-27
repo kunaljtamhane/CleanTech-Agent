@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import InlineSources from "./InlineSources";
 import { AnswerText } from "./ChatMessage";
 
 const examples = [
@@ -20,10 +21,11 @@ export default function Sample() {
           <AnswerText text={answer} citationCount={1} />
         </div>
       </div>
-      <a className="source" href="https://www.pv-tech.org/a-significant-moment-for-european-solar-manufacturers-eu-unveils-green-deal-industrial-plan/" target="_blank" rel="noreferrer">
-        <small>1 &nbsp; · &nbsp; PV Tech &nbsp; / &nbsp; 18 Jan 2023</small>
-        EU reveals Green Deal Industrial Plan to boost clean tech ↗
-      </a>
+      <InlineSources citations={[{
+        source_type: "article", title: "EU reveals Green Deal Industrial Plan to boost clean tech",
+        url: "https://www.pv-tech.org/a-significant-moment-for-european-solar-manufacturers-eu-unveils-green-deal-industrial-plan/",
+        domain: "pv-tech.org", date: "18 Jan 2023",
+      }]} />
       <button onClick={() => setIndex(1-index)}>{index ? "Back to the overview" : "Explore the four priorities"}<span aria-hidden="true">→</span></button>
     </article>
   );

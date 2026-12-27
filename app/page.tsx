@@ -35,7 +35,7 @@ export default async function LandingPage() {
         </section>
         <section id="guide" aria-label="How it works">
           <div><span>01</span><h2>Ask in plain language</h2><p>Compare geothermal projects, explore solar technology or follow a policy decision.</p></div>
-          <div><span>02</span><h2>Check the evidence</h2><p>Match the numbers in an answer to articles in the sources panel. Open the original reporting in one click.</p></div>
+          <div><span>02</span><h2>Check the evidence</h2><p>Match the numbers in an answer to articles beneath it. Open the original reporting in one click.</p></div>
           <div><span>03</span><h2>Pick up where you left off</h2><p>Sign back in to revisit your saved conversations and ask follow-up questions.</p></div>
         </section>
       </main>

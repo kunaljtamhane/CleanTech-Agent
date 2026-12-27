@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import ChatMessageView from "./ChatMessage";
 import ChatInput from "./ChatInput";
-import SourcesRail from "./SourcesRail";
+import InlineSources from "./InlineSources";
 import ChatHistorySidebar from "./ChatHistorySidebar";
 import { createChat, getMessages, listChats, sendMessage } from "@/lib/api";
 import type { ChatSummary, Message } from "@/lib/types";
@@ -31,9 +31,6 @@ export default function ChatApp({ initialChats }: { initialChats: ChatSummary[] 
       .catch((e) => setError(e.message))
       .finally(() => setLoadingChat(false));
   }, [activeChatId]);
-
-  const latestCitations =
-    [...messages].reverse().find((m) => m.role === "assistant" && !m.blocked)?.citations ?? [];
 
   const refreshChatList = async () => {
     try {
@@ -88,7 +85,7 @@ export default function ChatApp({ initialChats }: { initialChats: ChatSummary[] 
   };
 
   return (
-    <main className="mx-auto flex w-full max-w-7xl flex-1 gap-4 px-3 py-5 md:px-6">
+    <main className="mx-auto flex w-full max-w-6xl flex-1 gap-4 px-3 py-5 md:px-6">
       <div className="hidden w-56 shrink-0 lg:block">
         <ChatHistorySidebar
           chats={chats}
@@ -123,15 +120,8 @@ export default function ChatApp({ initialChats }: { initialChats: ChatSummary[] 
             {messages.map((m) => (
               <div key={m.id}>
                 <ChatMessageView message={m} />
-                {m.role === "assistant" && !m.blocked && (m.citations?.length ?? 0) > 0 && (
-                  <details className="mt-2 lg:hidden">
-                    <summary className="cursor-pointer text-xs text-petrol">
-                      Sources ({m.citations!.length})
-                    </summary>
-                    <div className="mt-2">
-                      <SourcesRail citations={m.citations!} />
-                    </div>
-                  </details>
+                {m.role === "assistant" && !m.blocked && m.citations && (
+                  <InlineSources citations={m.citations} />
                 )}
               </div>
             ))}
@@ -162,11 +152,6 @@ export default function ChatApp({ initialChats }: { initialChats: ChatSummary[] 
         <ChatInput onSubmit={handleSend} disabled={pendingReply} />
       </section>
 
-      <div className="hidden w-72 shrink-0 lg:block">
-        <div className="sticky top-8">
-          <SourcesRail citations={latestCitations} />
-        </div>
-      </div>
     </main>
   );
 }
