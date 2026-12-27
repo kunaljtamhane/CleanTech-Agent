@@ -5,7 +5,7 @@ WORKDIR /app
 COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 
-COPY backend.py hybrid.py lexical.py api.py ./
+COPY backend.py hybrid.py passages.py lexical.py api.py ./
 COPY chroma_db ./chroma_db
 
 # HF Spaces (Docker SDK) routes traffic to this port by default.

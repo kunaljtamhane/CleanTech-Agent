@@ -73,6 +73,9 @@ class MiniLM:
                 ("token_type_ids", "type_ids"),
             ]
         }
+        return self.infer(inputs)
+
+    def infer(self, inputs):
         result = self.session.run(None, inputs)[0]
         if result.ndim == 2:
             return result[:, 0]
@@ -165,16 +168,24 @@ def anchored(lexical, reranked):
 
 class HybridRetriever:
     def __init__(self, root, k=5, mode="hybrid"):
-        if mode not in ("hybrid", "bm25", "anchored"):
+        self.passages = None
+        use_passages = mode in (
+            "passage",
+            "passage_hybrid",
+            "passage_anchored",
+            "passage_rrf",
+        )
+        if not use_passages and mode not in ("hybrid", "bm25", "anchored"):
             raise ValueError(f"Unknown retrieval mode: {mode}")
-        self.mode = mode
+        self.mode = "vector" if mode == "passage" else mode.removeprefix("passage_")
         self.k = k
         if not 1 <= k <= 20:
             raise ValueError("Hybrid search requires 1–20 results")
         self.uri = (root / "articles.db").resolve().as_uri() + "?mode=ro&immutable=1"
         if mode != "bm25":
             self.encoder = MiniLM(root, "encoder")
-            self.reranker = MiniLM(root, "reranker")
+            if mode not in ("passage", "passage_rrf"):
+                self.reranker = MiniLM(root, "reranker")
         with self.connect() as db:
             self.manifest = json.loads(
                 db.execute("SELECT data FROM manifest").fetchone()[0]
@@ -184,6 +195,13 @@ class HybridRetriever:
                 for i, url in db.execute("SELECT rowid,url FROM articles")
             }
             if mode == "bm25":
+                return
+            if use_passages:
+                if __package__:
+                    from .passages import PassageIndex
+                else:
+                    from passages import PassageIndex
+                self.passages = PassageIndex(root, self.manifest, self.urls)
                 return
             ids, values = zip(*db.execute("SELECT id,value FROM vectors ORDER BY id"))
         if (
@@ -238,15 +256,32 @@ class HybridRetriever:
                     db, lexical[: self.k], keywords
                 )
             vector = self.encoder.predict([query])[0]
-            dense = self.unique(
-                self.ids[i] for i in np.argsort(-(self.matrix @ vector), kind="stable")
-            )
+            similarities = None
+            if self.passages:
+                order, similarities = self.passages.rank(vector)
+                dense = self.unique(order)
+                if self.mode == "vector":
+                    return {"vector": dense}, self.documents(
+                        db, dense[: self.k], keywords, similarities
+                    )
+            else:
+                dense = self.unique(
+                    self.ids[i]
+                    for i in np.argsort(-(self.matrix @ vector), kind="stable")
+                )
             # Merge by article identity even if two rows share a URL.
             representatives = {self.urls[i]: i for i in dense + lexical}
             dense = [representatives[self.urls[i]] for i in dense]
             candidates = fuse(lexical, dense)[:20]
+            if self.mode == "rrf":
+                return {"rrf": candidates}, self.documents(
+                    db, candidates[: self.k], keywords, similarities
+                )
             docs = self.documents(
-                db, list(dict.fromkeys(candidates + lexical[:3])), keywords
+                db,
+                list(dict.fromkeys(candidates + lexical[:3])),
+                keywords,
+                similarities,
             )
         pairs = [(query, docs[i][1]["title"] + " " + docs[i][0]) for i in candidates]
         logits = self.reranker.predict(pairs) if pairs else []
@@ -259,17 +294,21 @@ class HybridRetriever:
             "anchored": anchored(lexical, ranked),
         }, docs
 
-    @staticmethod
-    def documents(db, ids, keywords):
+    def documents(self, db, ids, keywords, similarities=None):
         docs = {}
         for i in ids:
             title, body, url, domain, date = db.execute(
                 "SELECT title,body,url,domain,date FROM articles WHERE rowid=?", (i,)
             ).fetchone()
-            docs[i] = (
-                excerpt(body, set(keywords)),
-                {"title": title, "url": url, "domain": domain, "date": date},
-            )
+            metadata = {"title": title, "url": url, "domain": domain, "date": date}
+            if self.passages:
+                text, offsets = self.passages.best(
+                    i, similarities, body, neighbors=self.mode == "rrf"
+                )
+                metadata.update(offsets)
+            else:
+                text = excerpt(body, set(keywords))
+            docs[i] = text, metadata
         return docs
 
     def invoke(self, query):

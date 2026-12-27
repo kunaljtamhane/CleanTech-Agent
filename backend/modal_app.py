@@ -34,6 +34,7 @@ image = (
     modal.Image.debian_slim(python_version="3.12")
     .pip_install_from_requirements("requirements.txt")
     .add_local_file("hybrid.py", "/root/hybrid.py")
+    .add_local_file("passages.py", "/root/passages.py")
     .add_local_file("lexical.py", "/root/lexical.py")
     .add_local_file("backend.py", "/root/backend.py")
     .add_local_file("api.py", "/root/api.py")

@@ -136,7 +136,9 @@ class CitationTracker:
         if self.trace is not None:
             self.trace.append({"tool": tool, "query": query, "passages": [
                 {"url": doc.metadata.get("url"), "text": doc.page_content,
-                 "title": doc.metadata.get("title")} for doc in docs
+                 "title": doc.metadata.get("title"),
+                 **{k: doc.metadata[k] for k in ("start_char", "end_char", "passage_index")
+                    if k in doc.metadata}} for doc in docs
             ]})
 
     def get_inline_citation(self, cit_id: int) -> str:
