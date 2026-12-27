@@ -33,8 +33,8 @@ CHROMA_MOUNT = "/chroma_db"
 image = (
     modal.Image.debian_slim(python_version="3.12")
     .pip_install_from_requirements("requirements.txt")
-    # Local source is added last, per Modal convention — these two files are
-    # the whole app; everything else comes from requirements.txt.
+    .add_local_file("hybrid.py", "/root/hybrid.py")
+    .add_local_file("lexical.py", "/root/lexical.py")
     .add_local_file("backend.py", "/root/backend.py")
     .add_local_file("api.py", "/root/api.py")
 )

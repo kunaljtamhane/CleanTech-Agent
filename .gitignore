@@ -9,3 +9,4 @@ out
 evaluation/private/
 __pycache__/
 *.tsbuildinfo
+:memory:.ses

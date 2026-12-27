@@ -106,7 +106,9 @@ def generate(cases, output, index_version):
             result = agent.answer_question(pipeline, case["question"], trace=trace)
             failed = result["answer"].startswith("Error: agent failed")
             status = "error" if failed else "blocked" if result["blocked"] else "ok"
-            record = dict(case, backend_sha256=backend_hash, generator=agent.LLM_MODEL, embeddings=agent.EMBEDDING_MODEL,
+            record = dict(case, backend_sha256=backend_hash, generator=agent.LLM_MODEL, retrieval_mode=agent.RETRIEVAL_MODE,
+                          embeddings={"chroma":agent.EMBEDDING_MODEL, "bm25":None}.get(
+                              agent.RETRIEVAL_MODE,"all-MiniLM-L6-v2"),
                           index_version=index_version, k=agent.RETRIEVER_K,
                           elapsed_ms=round(1000*(time.monotonic()-start)), status=status,
                           answer="" if failed else result["answer"], citations=result["citations"], trace=trace)
@@ -116,7 +118,7 @@ def generate(cases, output, index_version):
 
 
 def report(rows, folder, model=None, fixture=False):
-    configurations = {(r.get("generator"), r.get("embeddings"), r.get("k"), r.get("index_version"),
+    configurations = {(r.get("generator"), r.get("retrieval_mode"), r.get("embeddings"), r.get("k"), r.get("index_version"),
                        r.get("backend_sha256")) for r in rows}
     if len(configurations) != 1:
         raise ValueError("Score each pipeline configuration separately")
@@ -151,7 +153,7 @@ def report(rows, folder, model=None, fixture=False):
         vals = [rec["metrics"][key] for rec in records if rec["metrics"].get(key) is not None]
         metrics[key] = {"mean": statistics.mean(vals) if vals else None, "n": len(vals)}
     articles = Counter(url for r in rows for url in set(map(canonical, r["expected_urls"])) if url)
-    summary = {"configuration": {k: rows[0].get(k) for k in ("generator", "embeddings", "k", "index_version", "backend_sha256")},
+    summary = {"configuration": {k: rows[0].get(k) for k in ("generator", "retrieval_mode", "embeddings", "k", "index_version", "backend_sha256")},
                "unique_reference_articles": len(articles),
                "articles_shared_across_questions": sum(n > 1 for n in articles.values()),
                "duplicate_questions": len(rows) - len({r["question"].strip().casefold() for r in rows}),

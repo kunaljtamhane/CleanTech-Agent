@@ -183,3 +183,7 @@ The topic guardrail uses simple keyword matching (e.g. `"wind energy"`, `"solar 
 ## Acknowledgments
  
 Built on the CleanTech Media dataset. Originally developed as the CSC 583 NLP final project, then extended with production deployment, authentication, and persistent multi-user chat history.
+
+## Hybrid retrieval
+
+[Backend modes and local setup](evaluation/HYBRID.md) · [Five-way retrieval benchmark](evaluation/comparison.md)

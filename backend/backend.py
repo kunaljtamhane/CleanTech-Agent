@@ -5,7 +5,8 @@ This is a productionized version of the agent built in
 CSC_583_NLP_Final_Project.ipynb (Part I + Part II). It keeps the same
 pipeline the notebook validated:
 
-  - Vector store: Chroma, persisted on disk, built from
+  - Optional article search: BM25, hybrid or anchored (see evaluation/HYBRID.md)
+  - Default vector store: Chroma, persisted on disk, built from
     cleantech_media_dataset_v3_2024-10-28.csv (1000-char chunks, 200 overlap)
   - Embeddings: OpenAI text-embedding-3-small
   - LLM: gpt-4o-mini
@@ -27,6 +28,7 @@ What changed vs. the notebook (and why):
 from __future__ import annotations
 
 import os
+from pathlib import Path
 import re
 from collections import OrderedDict
 from contextvars import ContextVar
@@ -37,6 +39,7 @@ from typing import Optional, TypedDict
 # Configuration
 # --------------------------------------------------------------------------
 
+RETRIEVAL_MODE = os.environ.get("RETRIEVAL_MODE", "chroma")
 CHROMA_DIR = os.environ.get("CHROMA_DIR", "./chroma_db")
 EMBEDDING_MODEL = os.environ.get("EMBEDDING_MODEL", "text-embedding-3-small")
 LLM_MODEL = os.environ.get("LLM_MODEL", "gpt-4o-mini")
@@ -205,19 +208,16 @@ class AnswerResult(TypedDict):
     blocked: bool
 
 
-def build_pipeline():
-    """Load the persisted vector store and compile the agent. Call once and
-    cache the result (e.g. with st.cache_resource in Streamlit)."""
-    from langchain_openai import OpenAIEmbeddings, ChatOpenAI
-    from langchain_chroma import Chroma
-    from langchain_core.tools import StructuredTool
-    from langchain.agents import create_agent
+def build_retriever():
+    if RETRIEVAL_MODE != "chroma":
+        if __package__:
+            from .hybrid import HybridRetriever
+        else:
+            from hybrid import HybridRetriever
+        return HybridRetriever(Path(os.environ["HYBRID_DIR"]), k=RETRIEVER_K, mode=RETRIEVAL_MODE)
 
-    if not os.environ.get("OPENAI_API_KEY"):
-        raise RuntimeError(
-            "OPENAI_API_KEY is not set. Set it as an environment variable "
-            "or Streamlit secret before starting the app."
-        )
+    from langchain_openai import OpenAIEmbeddings
+    from langchain_chroma import Chroma
     if not os.path.isdir(CHROMA_DIR):
         raise RuntimeError(
             f"Chroma directory '{CHROMA_DIR}' not found. Make sure chroma_db/ "
@@ -239,6 +239,22 @@ def build_pipeline():
             "used. See DEPLOY.md troubleshooting section."
         )
 
+    return retriever
+
+
+def build_pipeline():
+    """Load the persisted vector store and compile the agent. Call once and
+    cache the result (e.g. with st.cache_resource in Streamlit)."""
+    from langchain_openai import ChatOpenAI
+    from langchain_core.tools import StructuredTool
+    from langchain.agents import create_agent
+
+    if not os.environ.get("OPENAI_API_KEY"):
+        raise RuntimeError(
+            "OPENAI_API_KEY is not set. Set it as an environment variable "
+            "or Streamlit secret before starting the app."
+        )
+    retriever = build_retriever()
     llm = ChatOpenAI(model=LLM_MODEL, temperature=0)
 
     def citation_retriever_function(query: str) -> str:
